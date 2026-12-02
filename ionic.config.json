@@ -1,0 +1,7 @@
+{
+  "name": "ap5pm-app",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "react-vite"
+}
