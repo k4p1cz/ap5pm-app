@@ -1,7 +1,13 @@
 import { expect, test } from '@playwright/test';
 
 test('creates an event and records a shared expense', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/register');
+  await page.getByLabel('Jméno').fill('E2E Test');
+  await page.getByLabel('E-mail').fill(`e2e-${Date.now()}@example.com`);
+  await page.getByLabel('Heslo (alespoň 6 znaků)').fill('heslo123');
+  await page.getByRole('button', { name: 'Vytvořit účet' }).click();
+
+  await expect(page.locator('ion-title').filter({ hasText: 'Události' })).toBeVisible();
 
   await page.locator('ion-fab-button').click();
   await page.getByLabel('Název').fill('Výlet na Sněžku');

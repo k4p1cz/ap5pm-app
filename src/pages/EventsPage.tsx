@@ -1,4 +1,6 @@
 import {
+  IonButton,
+  IonButtons,
   IonContent,
   IonFab,
   IonFabButton,
@@ -13,7 +15,7 @@ import {
   IonToolbar,
   useIonViewWillEnter,
 } from '@ionic/react';
-import { add } from 'ionicons/icons';
+import { add, personCircleOutline } from 'ionicons/icons';
 import { useState } from 'react';
 
 import { eventService } from '../services/eventService';
@@ -32,6 +34,11 @@ const EventsPage: React.FC = () => {
       <IonHeader>
         <IonToolbar>
           <IonTitle>Události</IonTitle>
+          <IonButtons slot="end">
+            <IonButton routerLink="/profile" aria-label="Profil">
+              <IonIcon slot="icon-only" icon={personCircleOutline} />
+            </IonButton>
+          </IonButtons>
         </IonToolbar>
       </IonHeader>
       <IonContent>

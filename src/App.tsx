@@ -2,10 +2,15 @@ import { IonApp, IonRouterOutlet, setupIonicReact } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 import { Navigate, Route } from 'react-router-dom';
 
+import RequireAuth from './components/RequireAuth';
+import AuthProvider from './contexts/AuthProvider';
 import EventDetailPage from './pages/EventDetailPage';
 import EventsPage from './pages/EventsPage';
+import LoginPage from './pages/LoginPage';
 import NewEventPage from './pages/NewEventPage';
 import NewExpensePage from './pages/NewExpensePage';
+import ProfilePage from './pages/ProfilePage';
+import RegisterPage from './pages/RegisterPage';
 
 import '@ionic/react/css/core.css';
 
@@ -28,15 +33,55 @@ setupIonicReact();
 
 const App: React.FC = () => (
   <IonApp>
-    <IonReactRouter>
-      <IonRouterOutlet>
-        <Route path="/events" element={<EventsPage />} />
-        <Route path="/events/new" element={<NewEventPage />} />
-        <Route path="/events/:id" element={<EventDetailPage />} />
-        <Route path="/events/:id/expenses/new" element={<NewExpensePage />} />
-        <Route path="/" element={<Navigate to="/events" replace />} />
-      </IonRouterOutlet>
-    </IonReactRouter>
+    <AuthProvider>
+      <IonReactRouter>
+        <IonRouterOutlet>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/events"
+            element={
+              <RequireAuth>
+                <EventsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/events/new"
+            element={
+              <RequireAuth>
+                <NewEventPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/events/:id"
+            element={
+              <RequireAuth>
+                <EventDetailPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/events/:id/expenses/new"
+            element={
+              <RequireAuth>
+                <NewExpensePage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <RequireAuth>
+                <ProfilePage />
+              </RequireAuth>
+            }
+          />
+          <Route path="/" element={<Navigate to="/events" replace />} />
+        </IonRouterOutlet>
+      </IonReactRouter>
+    </AuthProvider>
   </IonApp>
 );
 
