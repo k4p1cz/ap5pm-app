@@ -1,0 +1,65 @@
+import {
+  IonContent,
+  IonFab,
+  IonFabButton,
+  IonHeader,
+  IonIcon,
+  IonItem,
+  IonLabel,
+  IonList,
+  IonNote,
+  IonPage,
+  IonTitle,
+  IonToolbar,
+  useIonViewWillEnter,
+} from '@ionic/react';
+import { add } from 'ionicons/icons';
+import { useState } from 'react';
+
+import { eventService } from '../services/eventService';
+import type { AppEvent } from '../types/event';
+import { formatDate } from '../utils/format';
+
+const EventsPage: React.FC = () => {
+  const [events, setEvents] = useState<AppEvent[]>([]);
+
+  useIonViewWillEnter(() => {
+    void eventService.listEvents().then(setEvents);
+  });
+
+  return (
+    <IonPage>
+      <IonHeader>
+        <IonToolbar>
+          <IonTitle>Události</IonTitle>
+        </IonToolbar>
+      </IonHeader>
+      <IonContent>
+        {events.length === 0 ? (
+          <div className="ion-padding ion-text-center">
+            <p>Zatím nemáš žádnou událost. Vytvoř první tlačítkem +.</p>
+          </div>
+        ) : (
+          <IonList>
+            {events.map((event) => (
+              <IonItem key={event.id} routerLink={`/events/${event.id}`} detail>
+                <IonLabel>
+                  <h2>{event.name}</h2>
+                  <p>{formatDate(event.date)}</p>
+                </IonLabel>
+                <IonNote slot="end">{event.status === 'active' ? 'Probíhá' : 'Ukončeno'}</IonNote>
+              </IonItem>
+            ))}
+          </IonList>
+        )}
+        <IonFab slot="fixed" vertical="bottom" horizontal="end">
+          <IonFabButton routerLink="/events/new" aria-label="Nová událost">
+            <IonIcon icon={add} />
+          </IonFabButton>
+        </IonFab>
+      </IonContent>
+    </IonPage>
+  );
+};
+
+export default EventsPage;
