@@ -22,7 +22,7 @@ export const authService = {
     await userService.createProfile({
       uid: credential.user.uid,
       displayName,
-      email,
+      email: email.toLowerCase(),
       iban: null,
     });
   },

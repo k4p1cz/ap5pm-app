@@ -1,52 +1,77 @@
+import {
+  addDoc,
+  arrayUnion,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  updateDoc,
+  where,
+  type DocumentSnapshot,
+} from 'firebase/firestore';
+
 import type { AppEvent, Expense, NewEvent, NewExpense } from '../types/event';
 
-const events: AppEvent[] = [];
-const expenses: Expense[] = [];
+import { db } from './firebase';
 
-const createId = (): string => crypto.randomUUID();
+const eventsRef = collection(db, 'events');
+const eventDoc = (id: string) => doc(db, 'events', id);
+const expensesRef = (eventId: string) => collection(db, 'events', eventId, 'expenses');
+
+const toEvent = (snapshot: DocumentSnapshot): AppEvent => ({
+  id: snapshot.id,
+  ...(snapshot.data() as Omit<AppEvent, 'id'>),
+});
+
+const toExpense = (snapshot: DocumentSnapshot): Expense => ({
+  id: snapshot.id,
+  ...(snapshot.data() as Omit<Expense, 'id'>),
+});
 
 export const eventService = {
-  async listEvents(): Promise<AppEvent[]> {
-    return [...events].sort((a, b) => b.date.localeCompare(a.date));
+  async listEvents(uid: string): Promise<AppEvent[]> {
+    const snapshot = await getDocs(query(eventsRef, where('participantIds', 'array-contains', uid)));
+    return snapshot.docs.map(toEvent).sort((a, b) => b.date.localeCompare(a.date));
   },
 
   async getEvent(id: string): Promise<AppEvent | undefined> {
-    return events.find((event) => event.id === id);
+    const snapshot = await getDoc(eventDoc(id));
+    return snapshot.exists() ? toEvent(snapshot) : undefined;
   },
 
-  async createEvent(input: NewEvent): Promise<AppEvent> {
-    const event: AppEvent = {
+  async createEvent(input: NewEvent, ownerId: string): Promise<AppEvent> {
+    const data: Omit<AppEvent, 'id'> = {
       ...input,
-      id: createId(),
+      ownerId,
       status: 'active',
-      participants: [],
+      participantIds: [ownerId],
       createdAt: new Date().toISOString(),
     };
-    events.push(event);
-    return event;
+    const reference = await addDoc(eventsRef, data);
+    return { id: reference.id, ...data };
   },
 
   async finishEvent(id: string): Promise<void> {
-    const event = events.find((item) => item.id === id);
-    if (event) {
-      event.status = 'finished';
-    }
+    await updateDoc(eventDoc(id), { status: 'finished' });
+  },
+
+  async inviteParticipant(id: string, uid: string): Promise<void> {
+    await updateDoc(eventDoc(id), { participantIds: arrayUnion(uid) });
   },
 
   async listExpenses(eventId: string): Promise<Expense[]> {
-    return expenses
-      .filter((expense) => expense.eventId === eventId)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const snapshot = await getDocs(expensesRef(eventId));
+    return snapshot.docs.map(toExpense).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
   async addExpense(eventId: string, input: NewExpense): Promise<Expense> {
-    const expense: Expense = {
+    const data: Omit<Expense, 'id'> = {
       ...input,
-      id: createId(),
       eventId,
       createdAt: new Date().toISOString(),
     };
-    expenses.push(expense);
-    return expense;
+    const reference = await addDoc(expensesRef(eventId), data);
+    return { id: reference.id, ...data };
   },
 };

@@ -9,23 +9,27 @@ import {
   IonText,
   IonTitle,
   IonToolbar,
+  useIonRouter,
+  useIonViewWillEnter,
 } from '@ionic/react';
 import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
 
 import { useAuth } from '../contexts/auth';
 import { authService, getAuthErrorMessage } from '../services/authService';
 
 const LoginPage: React.FC = () => {
   const { user } = useAuth();
+  const router = useIonRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) {
-    return <Navigate to="/events" replace />;
-  }
+  useIonViewWillEnter(() => {
+    if (user) {
+      router.push('/events', 'root', 'replace');
+    }
+  }, [user]);
 
   const handleSubmit = async (submitEvent: React.FormEvent) => {
     submitEvent.preventDefault();
@@ -33,6 +37,7 @@ const LoginPage: React.FC = () => {
     setSubmitting(true);
     try {
       await authService.login(email.trim(), password);
+      router.push('/events', 'root', 'replace');
     } catch (caught) {
       setError(getAuthErrorMessage(caught));
       setSubmitting(false);

@@ -15,11 +15,13 @@ import {
 } from '@ionic/react';
 import { useState } from 'react';
 
+import { useAuth } from '../contexts/auth';
 import { eventService } from '../services/eventService';
 import { todayIsoDate } from '../utils/format';
 
 const NewEventPage: React.FC = () => {
   const router = useIonRouter();
+  const { user } = useAuth();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(todayIsoDate);
@@ -28,11 +30,14 @@ const NewEventPage: React.FC = () => {
   const handleSubmit = async (submitEvent: React.FormEvent) => {
     submitEvent.preventDefault();
     setSaving(true);
-    const created = await eventService.createEvent({
-      name: name.trim(),
-      description: description.trim(),
-      date,
-    });
+    const created = await eventService.createEvent(
+      {
+        name: name.trim(),
+        description: description.trim(),
+        date,
+      },
+      user?.uid ?? '',
+    );
     router.push(`/events/${created.id}`, 'forward', 'replace');
   };
 

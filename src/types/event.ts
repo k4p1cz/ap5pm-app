@@ -17,7 +17,8 @@ export interface AppEvent {
   description: string;
   date: string;
   status: EventStatus;
-  participants: string[];
+  ownerId: string;
+  participantIds: string[];
   createdAt: string;
 }
 

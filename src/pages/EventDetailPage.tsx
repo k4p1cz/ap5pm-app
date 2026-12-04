@@ -5,12 +5,14 @@ import {
   IonButtons,
   IonContent,
   IonHeader,
+  IonInput,
   IonItem,
   IonLabel,
   IonList,
   IonListHeader,
   IonNote,
   IonPage,
+  IonText,
   IonTitle,
   IonToolbar,
   useIonAlert,
@@ -19,27 +21,65 @@ import {
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 
+import { useAuth } from '../contexts/auth';
 import { eventService } from '../services/eventService';
+import { userService } from '../services/userService';
 import type { AppEvent, Expense } from '../types/event';
+import type { UserProfile } from '../types/user';
 import { formatAmount, formatDate } from '../utils/format';
 
 const sumOf = (expenses: Expense[]): number => expenses.reduce((total, expense) => total + expense.amount, 0);
 
 const EventDetailPage: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
+  const { user } = useAuth();
   const [presentAlert] = useIonAlert();
   const [event, setEvent] = useState<AppEvent>();
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [participants, setParticipants] = useState<UserProfile[]>([]);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteError, setInviteError] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   const loadData = async () => {
-    const [loadedEvent, loadedExpenses] = await Promise.all([eventService.getEvent(id), eventService.listExpenses(id)]);
-    setEvent(loadedEvent);
-    setExpenses(loadedExpenses);
+    try {
+      const [loadedEvent, loadedExpenses] = await Promise.all([
+        eventService.getEvent(id),
+        eventService.listExpenses(id),
+      ]);
+      setEvent(loadedEvent);
+      setExpenses(loadedExpenses);
+      setLoadError('');
+      if (loadedEvent) {
+        const profiles = await Promise.all(
+          loadedEvent.participantIds.map((participantId) => userService.getProfile(participantId)),
+        );
+        setParticipants(profiles.filter((profile): profile is UserProfile => profile !== undefined));
+      }
+    } catch {
+      setLoadError('Událost nenalezena nebo k ní nemáš přístup.');
+    }
   };
 
   useIonViewWillEnter(() => {
     void loadData();
   });
+
+  const handleInvite = async () => {
+    setInviteError('');
+    const invited = await userService.findByEmail(inviteEmail.trim());
+    if (!invited) {
+      setInviteError('Uživatel s tímto e-mailem není zaregistrovaný.');
+      return;
+    }
+    if (event?.participantIds.includes(invited.uid)) {
+      setInviteError('Tento uživatel už je účastník.');
+      return;
+    }
+    await eventService.inviteParticipant(id, invited.uid);
+    setInviteEmail('');
+    await loadData();
+  };
 
   const finishEvent = () => {
     presentAlert({
@@ -61,6 +101,7 @@ const EventDetailPage: React.FC = () => {
   const sharedExpenses = expenses.filter((expense) => expense.type === 'shared');
   const personalExpenses = expenses.filter((expense) => expense.type === 'personal');
   const isActive = event?.status === 'active';
+  const isOwner = event?.ownerId === user?.uid;
 
   return (
     <IonPage>
@@ -73,6 +114,13 @@ const EventDetailPage: React.FC = () => {
         </IonToolbar>
       </IonHeader>
       <IonContent>
+        {loadError && (
+          <div className="ion-padding ion-text-center">
+            <IonText color="danger">
+              <p>{loadError}</p>
+            </IonText>
+          </div>
+        )}
         {event && (
           <>
             <IonList>
@@ -97,6 +145,52 @@ const EventDetailPage: React.FC = () => {
 
             <IonList>
               <IonListHeader>
+                <IonLabel>Účastníci</IonLabel>
+              </IonListHeader>
+              {participants.map((participant) => (
+                <IonItem key={participant.uid}>
+                  <IonLabel>
+                    <h2>{participant.displayName}</h2>
+                    <p>{participant.email}</p>
+                  </IonLabel>
+                  {participant.uid === event.ownerId && (
+                    <IonBadge slot="end" color="primary">
+                      Zakladatel
+                    </IonBadge>
+                  )}
+                </IonItem>
+              ))}
+            </IonList>
+
+            {isOwner && isActive && (
+              <div className="ion-padding">
+                <IonItem>
+                  <IonInput
+                    label="E-mail kamaráda"
+                    labelPlacement="stacked"
+                    type="email"
+                    value={inviteEmail}
+                    onIonInput={(inputEvent) => setInviteEmail(inputEvent.detail.value ?? '')}
+                  />
+                </IonItem>
+                {inviteError && (
+                  <IonText color="danger">
+                    <p>{inviteError}</p>
+                  </IonText>
+                )}
+                <IonButton
+                  expand="block"
+                  fill="outline"
+                  disabled={!inviteEmail.trim()}
+                  onClick={() => void handleInvite()}
+                >
+                  Pozvat kamaráda
+                </IonButton>
+              </div>
+            )}
+
+            <IonList>
+              <IonListHeader>
                 <IonLabel>Výdaje</IonLabel>
               </IonListHeader>
               {expenses.length === 0 && (
@@ -116,7 +210,7 @@ const EventDetailPage: React.FC = () => {
             </IonList>
 
             <div className="ion-padding">
-              {isActive && (
+              {isOwner && isActive && (
                 <>
                   <IonButton expand="block" routerLink={`/events/${id}/expenses/new`}>
                     Přidat výdaj

@@ -13,6 +13,7 @@ import {
   IonText,
   IonTitle,
   IonToolbar,
+  useIonRouter,
 } from '@ionic/react';
 import { useEffect, useState } from 'react';
 
@@ -23,6 +24,7 @@ import { parseCzechBankAccount } from '../utils/bankAccount';
 
 const ProfilePage: React.FC = () => {
   const { user } = useAuth();
+  const router = useIonRouter();
   const uid = user?.uid;
   const [savedIban, setSavedIban] = useState<string | null>(null);
   const [accountText, setAccountText] = useState('');
@@ -53,6 +55,11 @@ const ProfilePage: React.FC = () => {
     setAccountText('');
     setError('');
     setMessage('Číslo účtu je uložené.');
+  };
+
+  const handleLogout = async () => {
+    await authService.logout();
+    router.push('/login', 'root', 'replace');
   };
 
   return (
@@ -121,7 +128,7 @@ const ProfilePage: React.FC = () => {
           <IonButton expand="block" disabled={!accountText.trim()} onClick={handleSave}>
             Uložit účet
           </IonButton>
-          <IonButton expand="block" fill="outline" color="danger" onClick={() => void authService.logout()}>
+          <IonButton expand="block" fill="outline" color="danger" onClick={() => void handleLogout()}>
             Odhlásit se
           </IonButton>
         </div>

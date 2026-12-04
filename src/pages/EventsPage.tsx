@@ -18,16 +18,19 @@ import {
 import { add, personCircleOutline } from 'ionicons/icons';
 import { useState } from 'react';
 
+import { useAuth } from '../contexts/auth';
 import { eventService } from '../services/eventService';
 import type { AppEvent } from '../types/event';
 import { formatDate } from '../utils/format';
 
 const EventsPage: React.FC = () => {
+  const { user } = useAuth();
+  const uid = user?.uid ?? '';
   const [events, setEvents] = useState<AppEvent[]>([]);
 
   useIonViewWillEnter(() => {
-    void eventService.listEvents().then(setEvents);
-  });
+    void eventService.listEvents(uid).then(setEvents);
+  }, [uid]);
 
   return (
     <IonPage>
