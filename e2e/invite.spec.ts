@@ -36,6 +36,17 @@ test('owner invites a registered friend who then sees the event', async ({ page 
   await page.getByText('Pozvat kamaráda').click();
   await expect(page.locator('ion-content').last()).toContainText('Kamarád');
 
+  await page.getByText('Přidat výdaj').click();
+  await page.getByLabel('Popis').fill('Sud piva');
+  await page.getByLabel('Částka (Kč)').fill('600');
+  await page.getByRole('button', { name: 'Uložit výdaj' }).click();
+  await expect(page.locator('ion-content').last()).toContainText('Sud piva');
+
+  await page.getByText('Ukončit událost').click();
+  await page.getByRole('button', { name: 'Ukončit', exact: true }).click();
+  await expect(page.locator('ion-content').last()).toContainText('Vyúčtování');
+  await expect(page.locator('ion-content').last()).toContainText(/300,00/);
+
   await page.locator('ion-back-button:visible').click();
   await page.locator('[aria-label="Profil"]:visible').click();
   await page.getByText('Odhlásit se').click();
@@ -46,4 +57,10 @@ test('owner invites a registered friend who then sees the event', async ({ page 
   await page.getByRole('button', { name: 'Přihlásit se' }).last().click();
 
   await expect(page.locator('ion-item').filter({ hasText: 'Pivo po výletu' }).last()).toBeVisible();
+
+  await page.locator('ion-item').filter({ hasText: 'Pivo po výletu' }).last().click();
+  const detail = page.locator('ion-content').last();
+  await expect(detail).toContainText('Vyúčtování');
+  await expect(detail).toContainText('Kamarád');
+  await expect(detail).toContainText(/300,00/);
 });

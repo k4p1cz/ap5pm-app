@@ -27,6 +27,7 @@ import { userService } from '../services/userService';
 import type { AppEvent, Expense } from '../types/event';
 import type { UserProfile } from '../types/user';
 import { formatAmount, formatDate } from '../utils/format';
+import { calculateSettlement } from '../utils/settlement';
 
 const sumOf = (expenses: Expense[]): number => expenses.reduce((total, expense) => total + expense.amount, 0);
 
@@ -102,6 +103,9 @@ const EventDetailPage: React.FC = () => {
   const personalExpenses = expenses.filter((expense) => expense.type === 'personal');
   const isActive = event?.status === 'active';
   const isOwner = event?.ownerId === user?.uid;
+  const settlement = event ? calculateSettlement(expenses, event.participantIds, event.ownerId) : undefined;
+  const nameOf = (uid: string): string =>
+    participants.find((participant) => participant.uid === uid)?.displayName ?? 'Účastník';
 
   return (
     <IonPage>
@@ -208,6 +212,32 @@ const EventDetailPage: React.FC = () => {
                 </IonItem>
               ))}
             </IonList>
+
+            {!isActive && settlement && (
+              <IonList>
+                <IonListHeader>
+                  <IonLabel>Vyúčtování</IonLabel>
+                </IonListHeader>
+                <IonItem>
+                  <IonLabel>Podíl na osobu ({event.participantIds.length} účastníků)</IonLabel>
+                  <IonNote slot="end">{formatAmount(settlement.sharePerParticipant)}</IonNote>
+                </IonItem>
+                {settlement.debts.length === 0 && (
+                  <IonItem>
+                    <IonLabel color="medium">Nikdo nic nedluží.</IonLabel>
+                  </IonItem>
+                )}
+                {settlement.debts.map((debt) => (
+                  <IonItem key={debt.uid}>
+                    <IonLabel>
+                      <h2>{nameOf(debt.uid)}</h2>
+                      <p>dluží {nameOf(event.ownerId)}</p>
+                    </IonLabel>
+                    <IonNote slot="end">{formatAmount(debt.amount)}</IonNote>
+                  </IonItem>
+                ))}
+              </IonList>
+            )}
 
             <div className="ion-padding">
               {isOwner && isActive && (

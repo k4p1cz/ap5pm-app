@@ -6,7 +6,6 @@ afterEach(() => {
   cleanup();
 });
 
-// jsdom nemá matchMedia, které Ionic používá.
 window.matchMedia =
   window.matchMedia ||
   function (query: string): MediaQueryList {
