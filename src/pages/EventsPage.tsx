@@ -1,21 +1,27 @@
 import {
   IonButton,
   IonButtons,
+  IonCard,
+  IonCardContent,
+  IonCardHeader,
+  IonCardSubtitle,
+  IonCardTitle,
+  IonChip,
   IonContent,
   IonFab,
   IonFabButton,
   IonHeader,
   IonIcon,
-  IonItem,
-  IonLabel,
-  IonList,
-  IonNote,
   IonPage,
+  IonRefresher,
+  IonRefresherContent,
+  IonSpinner,
   IonTitle,
   IonToolbar,
   useIonViewWillEnter,
+  type RefresherCustomEvent,
 } from '@ionic/react';
-import { add, personCircleOutline } from 'ionicons/icons';
+import { add, calendarOutline, peopleOutline, personCircleOutline } from 'ionicons/icons';
 import { useState } from 'react';
 
 import { useAuth } from '../contexts/auth';
@@ -23,14 +29,30 @@ import { eventService } from '../services/eventService';
 import type { AppEvent } from '../types/event';
 import { formatDate } from '../utils/format';
 
+import './EventsPage.css';
+
 const EventsPage: React.FC = () => {
   const { user } = useAuth();
   const uid = user?.uid ?? '';
   const [events, setEvents] = useState<AppEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadEvents = async () => {
+    try {
+      setEvents(await eventService.listEvents(uid));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useIonViewWillEnter(() => {
-    void eventService.listEvents(uid).then(setEvents);
+    void loadEvents();
   }, [uid]);
+
+  const handleRefresh = async (refreshEvent: RefresherCustomEvent) => {
+    await loadEvents();
+    refreshEvent.detail.complete();
+  };
 
   return (
     <IonPage>
@@ -45,22 +67,37 @@ const EventsPage: React.FC = () => {
         </IonToolbar>
       </IonHeader>
       <IonContent>
-        {events.length === 0 ? (
+        <IonRefresher slot="fixed" onIonRefresh={(refreshEvent) => void handleRefresh(refreshEvent)}>
+          <IonRefresherContent />
+        </IonRefresher>
+        {loading ? (
           <div className="ion-padding ion-text-center">
-            <p>Zatím nemáš žádnou událost. Vytvoř první tlačítkem +.</p>
+            <IonSpinner />
+          </div>
+        ) : events.length === 0 ? (
+          <div className="empty-state">
+            <IonIcon icon={calendarOutline} />
+            <h2>Zatím žádná událost</h2>
+            <p>Založ první akci a pozvi kamarády. Výdaje se rozpočítají samy.</p>
+            <IonButton routerLink="/events/new">Vytvořit událost</IonButton>
           </div>
         ) : (
-          <IonList>
-            {events.map((event) => (
-              <IonItem key={event.id} routerLink={`/events/${event.id}`} detail>
-                <IonLabel>
-                  <h2>{event.name}</h2>
-                  <p>{formatDate(event.date)}</p>
-                </IonLabel>
-                <IonNote slot="end">{event.status === 'active' ? 'Probíhá' : 'Ukončeno'}</IonNote>
-              </IonItem>
-            ))}
-          </IonList>
+          events.map((event) => (
+            <IonCard key={event.id} routerLink={`/events/${event.id}`} button>
+              <IonCardHeader>
+                <IonChip color={event.status === 'active' ? 'success' : 'medium'}>
+                  {event.status === 'active' ? 'Probíhá' : 'Ukončeno'}
+                </IonChip>
+                <IonCardTitle>{event.name}</IonCardTitle>
+                <IonCardSubtitle>
+                  <IonIcon icon={calendarOutline} /> {formatDate(event.date)}
+                </IonCardSubtitle>
+              </IonCardHeader>
+              <IonCardContent>
+                <IonIcon icon={peopleOutline} /> {event.participantIds.length} účastníků
+              </IonCardContent>
+            </IonCard>
+          ))
         )}
         <IonFab slot="fixed" vertical="bottom" horizontal="end">
           <IonFabButton routerLink="/events/new" aria-label="Nová událost">

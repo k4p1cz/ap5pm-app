@@ -10,9 +10,12 @@ import {
   IonList,
   IonListHeader,
   IonPage,
+  IonSegment,
+  IonSegmentButton,
   IonText,
   IonTitle,
   IonToolbar,
+  type SegmentValue,
   useIonRouter,
 } from '@ionic/react';
 import { useEffect, useState } from 'react';
@@ -21,6 +24,7 @@ import { useAuth } from '../contexts/auth';
 import { authService } from '../services/authService';
 import { userService } from '../services/userService';
 import { parseCzechBankAccount } from '../utils/bankAccount';
+import { getThemeMode, setThemeMode, type ThemeMode } from '../utils/theme';
 
 const ProfilePage: React.FC = () => {
   const { user } = useAuth();
@@ -30,6 +34,7 @@ const ProfilePage: React.FC = () => {
   const [accountText, setAccountText] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(getThemeMode);
 
   useEffect(() => {
     if (!uid) {
@@ -62,6 +67,13 @@ const ProfilePage: React.FC = () => {
     router.push('/login', 'root', 'replace');
   };
 
+  const handleThemeChange = (value: SegmentValue | undefined) => {
+    if (value === 'light' || value === 'dark' || value === 'system') {
+      setThemeMode(value);
+      setThemeModeState(value);
+    }
+  };
+
   return (
     <IonPage>
       <IonHeader>
@@ -86,6 +98,25 @@ const ProfilePage: React.FC = () => {
               <h3>{user?.email}</h3>
             </IonLabel>
           </IonItem>
+        </IonList>
+
+        <IonList>
+          <IonListHeader>
+            <IonLabel>Vzhled</IonLabel>
+          </IonListHeader>
+          <div className="ion-padding-horizontal ion-padding-bottom">
+            <IonSegment value={themeMode} onIonChange={(segmentEvent) => handleThemeChange(segmentEvent.detail.value)}>
+              <IonSegmentButton value="light">
+                <IonLabel>Světlý</IonLabel>
+              </IonSegmentButton>
+              <IonSegmentButton value="dark">
+                <IonLabel>Tmavý</IonLabel>
+              </IonSegmentButton>
+              <IonSegmentButton value="system">
+                <IonLabel>Automatický</IonLabel>
+              </IonSegmentButton>
+            </IonSegment>
+          </div>
         </IonList>
 
         <IonList>

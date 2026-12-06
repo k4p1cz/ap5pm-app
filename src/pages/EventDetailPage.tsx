@@ -13,9 +13,12 @@ import {
   IonModal,
   IonNote,
   IonPage,
+  IonRefresher,
+  IonRefresherContent,
   IonText,
   IonTitle,
   IonToolbar,
+  type RefresherCustomEvent,
   useIonAlert,
   useIonViewWillEnter,
 } from '@ionic/react';
@@ -70,6 +73,11 @@ const EventDetailPage: React.FC = () => {
     void loadData();
   });
 
+  const handleRefresh = async (refreshEvent: RefresherCustomEvent) => {
+    await loadData();
+    refreshEvent.detail.complete();
+  };
+
   const handleInvite = async () => {
     setInviteError('');
     const invited = await userService.findByEmail(inviteEmail.trim());
@@ -123,6 +131,9 @@ const EventDetailPage: React.FC = () => {
         </IonToolbar>
       </IonHeader>
       <IonContent>
+        <IonRefresher slot="fixed" onIonRefresh={(refreshEvent) => void handleRefresh(refreshEvent)}>
+          <IonRefresherContent />
+        </IonRefresher>
         {loadError && (
           <div className="ion-padding ion-text-center">
             <IonText color="danger">

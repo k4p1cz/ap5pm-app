@@ -62,9 +62,9 @@ test('owner invites a registered friend who then sees the event', async ({ page 
   await page.getByLabel('Heslo', { exact: true }).last().fill('heslo123');
   await page.getByRole('button', { name: 'Přihlásit se' }).last().click();
 
-  await expect(page.locator('ion-item').filter({ hasText: 'Pivo po výletu' }).last()).toBeVisible();
+  await expect(page.locator('ion-card').filter({ hasText: 'Pivo po výletu' }).last()).toBeVisible();
 
-  await page.locator('ion-item').filter({ hasText: 'Pivo po výletu' }).last().click();
+  await page.locator('ion-card').filter({ hasText: 'Pivo po výletu' }).last().click();
   const detail = page.locator('ion-content').last();
   await expect(detail).toContainText('Vyúčtování');
   await expect(detail).toContainText('Kamarád');
