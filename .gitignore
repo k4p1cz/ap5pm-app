@@ -21,7 +21,6 @@
 # secrets and build outputs
 *.keystore
 *.jks
-*.apk
 *.aab
 *.tsbuildinfo
 
