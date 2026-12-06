@@ -7,5 +7,4 @@ export const formatDate = (isoDate: string): string => {
   return new Date(year, month - 1, day).toLocaleDateString('cs-CZ');
 };
 
-//formát YYYY-MM-DD.
 export const todayIsoDate = (): string => new Date().toLocaleDateString('sv-SE');

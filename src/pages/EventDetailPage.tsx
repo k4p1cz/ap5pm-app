@@ -10,6 +10,7 @@ import {
   IonLabel,
   IonList,
   IonListHeader,
+  IonModal,
   IonNote,
   IonPage,
   IonText,
@@ -21,13 +22,15 @@ import {
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 
+import PaymentQr from '../components/PaymentQr';
 import { useAuth } from '../contexts/auth';
 import { eventService } from '../services/eventService';
 import { userService } from '../services/userService';
 import type { AppEvent, Expense } from '../types/event';
 import type { UserProfile } from '../types/user';
 import { formatAmount, formatDate } from '../utils/format';
-import { calculateSettlement } from '../utils/settlement';
+import { calculateSettlement, type SettlementDebt } from '../utils/settlement';
+import { buildSpaydString } from '../utils/spayd';
 
 const sumOf = (expenses: Expense[]): number => expenses.reduce((total, expense) => total + expense.amount, 0);
 
@@ -41,6 +44,7 @@ const EventDetailPage: React.FC = () => {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteError, setInviteError] = useState('');
   const [loadError, setLoadError] = useState('');
+  const [qrDebt, setQrDebt] = useState<SettlementDebt>();
 
   const loadData = async () => {
     try {
@@ -106,6 +110,7 @@ const EventDetailPage: React.FC = () => {
   const settlement = event ? calculateSettlement(expenses, event.participantIds, event.ownerId) : undefined;
   const nameOf = (uid: string): string =>
     participants.find((participant) => participant.uid === uid)?.displayName ?? 'Účastník';
+  const ownerIban = participants.find((participant) => participant.uid === event?.ownerId)?.iban;
 
   return (
     <IonPage>
@@ -227,8 +232,20 @@ const EventDetailPage: React.FC = () => {
                     <IonLabel color="medium">Nikdo nic nedluží.</IonLabel>
                   </IonItem>
                 )}
+                {settlement.debts.length > 0 && !ownerIban && (
+                  <IonItem>
+                    <IonLabel color="warning">
+                      Zakladatel nemá v profilu vyplněné číslo účtu, QR kódy nelze vygenerovat.
+                    </IonLabel>
+                  </IonItem>
+                )}
                 {settlement.debts.map((debt) => (
-                  <IonItem key={debt.uid}>
+                  <IonItem
+                    key={debt.uid}
+                    button={Boolean(ownerIban)}
+                    detail={Boolean(ownerIban)}
+                    onClick={() => ownerIban && setQrDebt(debt)}
+                  >
                     <IonLabel>
                       <h2>{nameOf(debt.uid)}</h2>
                       <p>dluží {nameOf(event.ownerId)}</p>
@@ -238,6 +255,34 @@ const EventDetailPage: React.FC = () => {
                 ))}
               </IonList>
             )}
+
+            <IonModal isOpen={qrDebt !== undefined} onDidDismiss={() => setQrDebt(undefined)}>
+              <IonHeader>
+                <IonToolbar>
+                  <IonTitle>QR platba</IonTitle>
+                  <IonButtons slot="end">
+                    <IonButton onClick={() => setQrDebt(undefined)}>Zavřít</IonButton>
+                  </IonButtons>
+                </IonToolbar>
+              </IonHeader>
+              <IonContent>
+                {qrDebt && ownerIban && (
+                  <div className="ion-padding ion-text-center">
+                    <h2>{formatAmount(qrDebt.amount)}</h2>
+                    <p>
+                      {nameOf(qrDebt.uid)} platí {nameOf(event.ownerId)}
+                    </p>
+                    <PaymentQr value={buildSpaydString(ownerIban, qrDebt.amount, `EventSplit ${event.name}`)} />
+                    <p>
+                      <IonNote>{ownerIban}</IonNote>
+                    </p>
+                    <p>
+                      <IonNote>Naskenuj v bankovní aplikaci.</IonNote>
+                    </p>
+                  </div>
+                )}
+              </IonContent>
+            </IonModal>
 
             <div className="ion-padding">
               {isOwner && isActive && (

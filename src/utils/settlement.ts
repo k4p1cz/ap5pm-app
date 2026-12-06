@@ -11,8 +11,6 @@ export interface Settlement {
   debts: SettlementDebt[];
 }
 
-// Společné výdaje se dělí rovným dílem mezi všechny účastníky včetně zakladatele.
-// Každý účastník kromě zakladatele mu dluží svůj podíl; zbytek po zaokrouhlení nese zakladatel.
 export const calculateSettlement = (expenses: Expense[], participantIds: string[], ownerId: string): Settlement => {
   const totalShared = expenses
     .filter((expense) => expense.type === 'shared')

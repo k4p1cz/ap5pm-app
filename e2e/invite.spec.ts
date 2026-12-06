@@ -27,6 +27,12 @@ test('owner invites a registered friend who then sees the event', async ({ page 
   await page.getByRole('button', { name: 'Vytvořit účet' }).click();
   await expect(page.locator('ion-title').filter({ hasText: 'Události' }).last()).toBeVisible();
 
+  await page.locator('[aria-label="Profil"]:visible').click();
+  await page.getByLabel('Nový účet').fill('19-2000145399/0800');
+  await page.getByText('Uložit účet').click();
+  await expect(page.locator('ion-content').last()).toContainText('CZ6508000000192000145399');
+  await page.locator('ion-back-button:visible').click();
+
   await page.locator('ion-fab-button:visible').click();
   await page.getByLabel('Název').fill('Pivo po výletu');
   await page.getByRole('button', { name: 'Vytvořit událost' }).click();
@@ -63,4 +69,8 @@ test('owner invites a registered friend who then sees the event', async ({ page 
   await expect(detail).toContainText('Vyúčtování');
   await expect(detail).toContainText('Kamarád');
   await expect(detail).toContainText(/300,00/);
+
+  await page.locator('ion-item').filter({ hasText: 'dluží' }).last().click();
+  await expect(page.locator('img[alt="QR platba"]')).toBeVisible();
+  await expect(page.locator('ion-modal')).toContainText('CZ6508000000192000145399');
 });
